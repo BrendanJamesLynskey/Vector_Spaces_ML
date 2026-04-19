@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vector Spaces in Machine Learning</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@700;900&display=swap');
+:root { --bg:#0f0f13; --surface:#1a1a24; --border:#2a2a3a; --text:#e0e0e8; --muted:#8888a0; --teal:#64ffda; --amber:#d4a053; --rose:#ff6b9d; --blue:#60a5fa; --purple:#a78bfa; --green:#34d399; --teal-dim:rgba(100,255,218,0.12); --amber-dim:rgba(212,160,83,0.12); --rose-dim:rgba(255,107,157,0.12); }
+*, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+header { text-align:center; padding:24px 20px 16px; border-bottom:1px solid var(--border); background:linear-gradient(180deg,#14141c 0%,var(--bg) 100%); }
+header h1 { font-family:'Playfair Display',serif; font-size:2rem; font-weight:900; background:linear-gradient(135deg,var(--teal),var(--blue),var(--purple)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; letter-spacing:-0.5px; }
+header p { color:var(--muted); margin-top:6px; font-size:0.92rem; }
+.tabs { display:flex; gap:4px; padding:12px 20px 0; max-width:1500px; margin:0 auto; border-bottom:1px solid var(--border); overflow-x:auto; }
+.tab-btn { padding:10px 14px; border:1px solid var(--border); border-bottom:none; border-radius:8px 8px 0 0; background:transparent; color:var(--muted); font-size:0.84rem; font-weight:500; cursor:pointer; transition:all 0.2s; white-space:nowrap; }
+.tab-btn:hover { color:var(--text); border-color:var(--teal); }
+.tab-btn.active { background:var(--surface); color:var(--teal); border-color:var(--teal); border-bottom-color:var(--surface); }
+.tab-content { display:none; max-width:1500px; margin:0 auto; padding:16px; }
+.tab-content.active { display:grid; grid-template-columns:290px 1fr 290px; gap:16px; min-height:calc(100vh - 155px); }
+@media (max-width:1100px) { .tab-content.active { grid-template-columns:1fr; } }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px; }
+.card + .card { margin-top:12px; }
+.card h2 { font-family:'Playfair Display',serif; font-size:1.1rem; margin-bottom:8px; font-weight:700; }
+.card h3 { font-size:0.74rem; text-transform:uppercase; letter-spacing:1.2px; color:var(--muted); margin-bottom:10px; font-weight:600; }
+.panel { display:flex; flex-direction:column; gap:12px; overflow-y:auto; }
+canvas.viewer { width:100%; border-radius:10px; background:#0a0a0f; cursor:crosshair; display:block; }
+.center-panel { display:flex; flex-direction:column; }
+.center-panel .card { display:flex; flex-direction:column; flex:1; }
+.concept-box { background:rgba(100,255,218,0.05); border-left:3px solid var(--teal); border-radius:0 8px 8px 0; padding:10px 12px; font-size:0.82rem; line-height:1.6; }
+.insight-callout { background:rgba(212,160,83,0.08); border-left:3px solid var(--amber); border-radius:0 8px 8px 0; padding:9px 12px; font-size:0.78rem; line-height:1.55; }
+.formula-line { font-family:'JetBrains Mono',monospace; font-size:0.82rem; color:var(--teal); background:rgba(0,0,0,0.28); border:1px solid var(--border); border-radius:6px; padding:8px 10px; line-height:1.7; text-align:center; }
+.slider-row { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.slider-row label { font-size:0.76rem; color:var(--muted); min-width:80px; font-family:'JetBrains Mono',monospace; }
+.slider-row input[type=range] { flex:1; accent-color:var(--teal); height:4px; cursor:pointer; }
+.slider-row .val { font-family:'JetBrains Mono',monospace; font-size:0.72rem; color:var(--teal); min-width:40px; text-align:right; }
+.info-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+.info-item { background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:8px; padding:8px; }
+.info-item .label { font-size:0.62rem; text-transform:uppercase; letter-spacing:0.8px; color:var(--muted); margin-bottom:3px; }
+.info-item .value { font-family:'JetBrains Mono',monospace; font-size:0.82rem; color:var(--teal); }
+.info-item.wide { grid-column:1/-1; }
+.info-item.rose .value { color:var(--rose); } .info-item.amber .value { color:var(--amber); } .info-item.blue .value { color:var(--blue); } .info-item.purple .value { color:var(--purple); }
+.preset-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.preset-btn { padding:7px 5px; border:1px solid var(--border); border-radius:6px; background:transparent; color:var(--text); font-size:0.76rem; cursor:pointer; transition:all 0.2s; text-align:center; }
+.preset-btn:hover { border-color:var(--teal); background:var(--teal-dim); }
+.preset-btn.active { border-color:var(--teal); background:var(--teal-dim); color:var(--teal); }
+.toggle-row { display:flex; align-items:center; gap:9px; font-size:0.8rem; color:var(--muted); }
+.toggle-row input[type=checkbox] { accent-color:var(--teal); width:15px; height:15px; cursor:pointer; }
+.section-divider { border:none; border-top:1px solid var(--border); margin:6px 0; }
+.action-btn { padding:9px 14px; border:1px solid var(--teal); border-radius:8px; background:var(--teal-dim); color:var(--teal); font-weight:600; cursor:pointer; width:100%; transition:all 0.2s; text-align:center; }
+.action-btn:hover { background:rgba(100,255,218,0.22); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Vector Spaces in Machine Learning</h1>
+  <p>Embeddings, kernels, attention, and contrastive geometry — the same old linear algebra, doing new tricks</p>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('feat', event)">1 · Features</button>
+  <button class="tab-btn" onclick="switchTab('emb', event)">2 · Word Embeddings</button>
+  <button class="tab-btn" onclick="switchTab('kern', event)">3 · Kernel Trick</button>
+  <button class="tab-btn" onclick="switchTab('dim', event)">4 · PCA / t-SNE</button>
+  <button class="tab-btn" onclick="switchTab('attn', event)">5 · Attention</button>
+  <button class="tab-btn" onclick="switchTab('cont', event)">6 · Contrastive</button>
+  <button class="tab-btn" onclick="switchTab('lat', event)">7 · Latent Interp</button>
+</div>
+
+<!-- TAB 1 FEATURES -->
+<div id="tab-feat" class="tab-content active">
+  <div class="panel">
+    <div class="card"><h2>Features as vectors</h2>
+      <div class="concept-box">Every ML pipeline starts with the same move: encode each example as a <strong style="color:var(--teal)">point in ℝᵈ</strong>. Classification becomes partitioning the space; regression becomes projecting onto a vector.</div>
+      <div class="formula-line" style="margin-top:10px;">x ∈ ℝᵈ,  ŷ = wᵀx + b</div>
+    </div>
+    <div class="card"><h3>Dataset</h3>
+      <div class="preset-grid" id="feat-presets"></div>
+      <hr class="section-divider">
+      <div class="slider-row"><label>w·n</label><input type="range" id="f-ang" min="0" max="180" value="60" oninput="drawFeat()"><span class="val" id="f-ang-v">60°</span></div>
+      <div class="slider-row"><label>bias</label><input type="range" id="f-b" min="-200" max="200" value="-30" oninput="drawFeat()"><span class="val" id="f-b-v">-0.30</span></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-feat" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Metrics</h3>
+      <div class="info-grid">
+        <div class="info-item teal wide"><div class="label">accuracy</div><div class="value" id="f-acc">—</div></div>
+        <div class="info-item amber wide"><div class="label">margin</div><div class="value" id="f-mg">—</div></div>
+      </div>
+    </div>
+    <div class="card"><div class="insight-callout">A linear classifier is a covector w. Points with ⟨w, x⟩ &gt; −b are class 1; others are class 0. The decision boundary is the hyperplane ⟨w, x⟩ = −b — a level set of a functional.</div></div>
+  </div>
+</div>
+
+<!-- TAB 2 EMBEDDINGS -->
+<div id="tab-emb" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Word embeddings</h2>
+      <div class="concept-box">Word2Vec / GloVe / FastText assign each word a vector. Semantic relations become linear directions: <em>man → woman</em> is parallel to <em>king → queen</em> (plus noise).</div>
+      <div class="formula-line" style="margin-top:10px;">king − man + woman  ≈  queen</div>
+    </div>
+    <div class="card"><h3>Analogy</h3>
+      <div class="preset-grid" id="emb-presets"></div>
+    </div>
+    <div class="card"><h3>View</h3>
+      <div class="slider-row"><label>rotation</label><input type="range" id="em-r" min="0" max="360" value="30" oninput="drawEmb()"><span class="val" id="em-r-v">30°</span></div>
+      <div class="toggle-row"><input type="checkbox" id="em-vec" checked onchange="drawEmb()"><label for="em-vec">Show vectors</label></div>
+      <div class="toggle-row"><input type="checkbox" id="em-an" checked onchange="drawEmb()"><label for="em-an">Show analogy parallelogram</label></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-emb" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Analogy result</h3>
+      <div class="info-grid">
+        <div class="info-item teal wide"><div class="label">a − b + c ≈</div><div class="value" id="em-pred">—</div></div>
+        <div class="info-item amber wide"><div class="label">cosine similarity</div><div class="value" id="em-sim">—</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 3 KERNEL -->
+<div id="tab-kern" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Kernel trick</h2>
+      <div class="concept-box">Points that are non-linearly separable in ℝ² can become linearly separable after mapping φ: ℝ² → ℝᵈ with d &gt; 2. A <strong style="color:var(--teal)">kernel</strong> K(x,y) = ⟨φ(x), φ(y)⟩ lets us compute in the higher space without ever writing down φ.</div>
+      <div class="formula-line" style="margin-top:10px;">K(x, y) = exp(−‖x−y‖² / 2σ²)</div>
+    </div>
+    <div class="card"><h3>Data &amp; kernel</h3>
+      <div class="preset-grid" id="kern-presets"></div>
+      <hr class="section-divider">
+      <div class="slider-row"><label>bandwidth σ</label><input type="range" id="k-s" min="10" max="200" value="50" oninput="drawKern()"><span class="val" id="k-s-v">0.50</span></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-kern" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Decision surface</h3>
+      <div class="insight-callout">With an RBF kernel, the classifier is f(x) = Σᵢ αᵢ yᵢ K(xᵢ, x). Background heat colour is f(x): teal positive, rose negative. Margin is the zero set.</div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 4 DIM REDUCTION -->
+<div id="tab-dim" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Dimensionality reduction</h2>
+      <div class="concept-box">PCA finds the linear 2-D subspace capturing maximum variance. <strong style="color:var(--teal)">t-SNE</strong> (and UMAP) non-linearly preserve local neighbourhood structure — ignoring global distances.</div>
+      <div class="formula-line" style="margin-top:10px;">PCA: argmax_{W⁽ᵏ⁾}  Tr(Wᵀ Cov W),  WᵀW = I</div>
+    </div>
+    <div class="card"><h3>Data</h3>
+      <div class="preset-grid" id="dim-presets"></div>
+      <hr class="section-divider">
+      <div class="toggle-row"><input type="checkbox" id="dim-pc" checked onchange="drawDim()"><label for="dim-pc">PCA projection</label></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-dim" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>PCA weights</h3>
+      <div id="dim-pcs" style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:var(--amber);line-height:1.7;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 5 ATTENTION -->
+<div id="tab-attn" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Attention as soft retrieval</h2>
+      <div class="concept-box">Given queries Q, keys K, values V, attention(Q, K, V) = softmax(QKᵀ/√d) V. Each query looks up in the key space by <strong style="color:var(--teal)">inner product</strong> similarity; softmax turns raw similarities into a soft distribution over values.</div>
+      <div class="formula-line" style="margin-top:10px;">Attn = softmax(QKᵀ/√d) V</div>
+    </div>
+    <div class="card"><h3>Setup</h3>
+      <div class="slider-row"><label># tokens</label><input type="range" id="a-n" min="3" max="10" value="6" oninput="drawAttn(true)"><span class="val" id="a-n-v">6</span></div>
+      <div class="slider-row"><label>temperature</label><input type="range" id="a-t" min="10" max="300" value="100" oninput="drawAttn()"><span class="val" id="a-t-v">1.00</span></div>
+      <button class="action-btn" onclick="drawAttn(true)">Re-seed</button>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-attn" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><div class="insight-callout">Left: tokens (queries=keys) scattered on the plane. Middle: cosine-similarity matrix QKᵀ. Right: softmaxed attention weights. The attention head is a learned <em>change of basis</em>.</div></div>
+  </div>
+</div>
+
+<!-- TAB 6 CONTRASTIVE -->
+<div id="tab-cont" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Contrastive geometry</h2>
+      <div class="concept-box">Contrastive learning normalises all embeddings to the unit sphere and optimises <strong style="color:var(--teal)">angles</strong> instead of distances. Positives are pulled together; negatives are pushed apart.</div>
+      <div class="formula-line" style="margin-top:10px;">L = −log exp(s(x, x⁺)/τ) / Σⱼ exp(s(x, xⱼ)/τ)</div>
+    </div>
+    <div class="card"><h3>Animation</h3>
+      <div class="slider-row"><label>step</label><input type="range" id="c-step" min="0" max="200" value="0" oninput="drawCont()"><span class="val" id="c-step-v">0</span></div>
+      <button class="action-btn" onclick="contSeed()">Re-seed</button>
+      <button class="action-btn" onclick="contAnim()">▶ Animate</button>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-cont" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Alignment &amp; uniformity</h3>
+      <div class="info-grid">
+        <div class="info-item teal wide"><div class="label">alignment (pos·pos)</div><div class="value" id="c-al">—</div></div>
+        <div class="info-item amber wide"><div class="label">uniformity (log Σ exp −‖x−y‖²)</div><div class="value" id="c-un">—</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 7 LATENT -->
+<div id="tab-lat" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Latent-space interpolation</h2>
+      <div class="concept-box">In a well-trained VAE, GAN or diffusion model, the latent space is approximately flat: <strong style="color:var(--teal)">straight lines</strong> correspond to semantically smooth transitions. A great model is one whose latent ℝ^k behaves like a vector space should.</div>
+      <div class="formula-line" style="margin-top:10px;">z_t = (1−t) z_A + t z_B,   x_t = decode(z_t)</div>
+    </div>
+    <div class="card"><h3>Interpolation</h3>
+      <div class="slider-row"><label>t</label><input type="range" id="l-t" min="0" max="100" value="30" oninput="drawLat()"><span class="val" id="l-t-v">0.30</span></div>
+      <hr class="section-divider">
+      <div class="toggle-row"><input type="checkbox" id="l-lin" checked onchange="drawLat()"><label for="l-lin">Linear</label></div>
+      <div class="toggle-row"><input type="checkbox" id="l-sl" onchange="drawLat()"><label for="l-sl">Spherical (slerp)</label></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-lat" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><div class="insight-callout">The canvas shows two latent "shapes" interpolated. Linear midpoints pass through the space's centre and can look degenerate; slerp stays on a fixed-norm shell and usually looks more natural for normalised embeddings.</div></div>
+  </div>
+</div>
+
+<script>
+function switchTab(id, ev) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  ev.currentTarget.classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+  setTimeout(() => drawAll(id), 0);
+}
+function fit(c){ const r=c.getBoundingClientRect(); c.width=r.width; c.height=Math.max(r.height,440); }
+function drawAll(id){ ({feat:drawFeat,emb:drawEmb,kern:drawKern,dim:drawDim,attn:drawAttn,cont:drawCont,lat:drawLat}[id]||function(){})(); }
+
+/* ==== FEATURES ==== */
+const FEAT_DATA = [
+  { n:"two blobs",     make:() => { const d=[]; for (let i=0;i<40;i++) d.push([1+Math.random()*1.2,1+Math.random()*1.2,0]); for (let i=0;i<40;i++) d.push([-1-Math.random()*1.2,-1-Math.random()*1.2,1]); return d; } },
+  { n:"XOR",           make:() => { const d=[]; for (let i=0;i<30;i++) { d.push([Math.random()+0.5,Math.random()+0.5,0]); d.push([-Math.random()-0.5,-Math.random()-0.5,0]); d.push([Math.random()+0.5,-Math.random()-0.5,1]); d.push([-Math.random()-0.5,Math.random()+0.5,1]); } return d; } },
+  { n:"rings",         make:() => { const d=[]; for (let i=0;i<60;i++) { const t=i/60*2*Math.PI; d.push([Math.cos(t)+Math.random()*0.3, Math.sin(t)+Math.random()*0.3, 0]); d.push([2*Math.cos(t)+Math.random()*0.3, 2*Math.sin(t)+Math.random()*0.3, 1]); } return d; } },
+  { n:"tilted",        make:() => { const d=[]; for (let i=0;i<50;i++){ const a=Math.random()*2-1; d.push([a+0.3, a-0.3+Math.random()*0.2, 0]); d.push([-a-0.3, -a+0.3+Math.random()*0.2, 1]); } return d; } }
+];
+let featIdx=0, featData=FEAT_DATA[0].make();
+function renderFeatPresets(){ document.getElementById('feat-presets').innerHTML=FEAT_DATA.map((s,i)=>`<button class="preset-btn ${i===0?'active':''}" onclick="pickFeat(${i},event)">${s.n}</button>`).join(''); }
+function pickFeat(i,ev){ featIdx=i; featData=FEAT_DATA[i].make(); document.querySelectorAll('#feat-presets .preset-btn').forEach(b=>b.classList.remove('active')); ev.currentTarget.classList.add('active'); drawFeat(); }
+function drawFeat() {
+  const c=document.getElementById('cv-feat'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height, s=80;
+  const cx=w/2, cy=h/2;
+  ctx.clearRect(0,0,w,h);
+  const ang=+document.getElementById('f-ang').value*Math.PI/180;
+  const b=+document.getElementById('f-b').value/100;
+  document.getElementById('f-ang-v').textContent=(ang*180/Math.PI).toFixed(0)+"°";
+  document.getElementById('f-b-v').textContent=b.toFixed(2);
+  const wv=[Math.cos(ang), Math.sin(ang)];
+  // decision heatmap
+  for (let y0=0;y0<h;y0+=8) for (let x0=0;x0<w;x0+=8) {
+    const xx=(x0-cx)/s, yy=-(y0-cy)/s;
+    const v = wv[0]*xx + wv[1]*yy + b;
+    ctx.fillStyle = v>0 ? `rgba(100,255,218,${Math.min(0.4,Math.abs(v)*0.2)})` : `rgba(255,107,157,${Math.min(0.4,Math.abs(v)*0.2)})`;
+    ctx.fillRect(x0, y0, 8, 8);
+  }
+  // decision line: w·x = -b
+  const nx = -wv[1], ny = wv[0];
+  const off = -b;
+  ctx.strokeStyle="#d4a053"; ctx.lineWidth=2.2;
+  const p0=[cx+(off*wv[0] + 10*nx)*s, cy-(off*wv[1] + 10*ny)*s];
+  const p1=[cx+(off*wv[0] - 10*nx)*s, cy-(off*wv[1] - 10*ny)*s];
+  ctx.beginPath(); ctx.moveTo(p0[0],p0[1]); ctx.lineTo(p1[0],p1[1]); ctx.stroke();
+  // data
+  let correct=0, margin=Infinity;
+  featData.forEach(d => {
+    const [x,y,lbl]=d;
+    const pred = wv[0]*x+wv[1]*y+b > 0 ? 1 : 0;
+    if (pred === lbl) correct++;
+    margin = Math.min(margin, Math.abs(wv[0]*x+wv[1]*y+b));
+    ctx.fillStyle = lbl===0 ? "#64ffda" : "#ff6b9d";
+    ctx.beginPath(); ctx.arc(cx+x*s, cy-y*s, 4.5, 0, Math.PI*2); ctx.fill();
+  });
+  // w arrow
+  ctx.strokeStyle="#d4a053"; ctx.fillStyle="#d4a053"; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+wv[0]*s, cy-wv[1]*s); ctx.stroke();
+  document.getElementById('f-acc').textContent = `${(correct/featData.length*100).toFixed(1)}%`;
+  document.getElementById('f-mg').textContent = margin.toFixed(3);
+}
+
+/* ==== EMBEDDINGS ==== */
+const EMB_PRESETS = [
+  { n:"king : queen", man:[-1,-0.6], king:[-1,0.7], woman:[1,-0.6], queen:[1,0.7] },
+  { n:"walk : ran",   man:[-1,-0.4], king:[-1,0.5], woman:[1,-0.4], queen:[1,0.5], lab:["walk","walked","run","ran"] },
+  { n:"Paris : France",man:[-1.1,0.7], king:[-1.1,-0.4], woman:[1.1,0.7], queen:[1.1,-0.4], lab:["Paris","France","Tokyo","Japan"] },
+  { n:"big : bigger", man:[-1.0,-0.5], king:[-1.0,0.5], woman:[1.2,-0.5], queen:[1.2,0.5], lab:["big","bigger","small","smaller"] }
+];
+let embIdx=0;
+function renderEmbPresets(){ document.getElementById('emb-presets').innerHTML=EMB_PRESETS.map((s,i)=>`<button class="preset-btn ${i===0?'active':''}" onclick="pickEmb(${i},event)">${s.n}</button>`).join(''); }
+function pickEmb(i,ev){ embIdx=i; document.querySelectorAll('#emb-presets .preset-btn').forEach(b=>b.classList.remove('active')); ev.currentTarget.classList.add('active'); drawEmb(); }
+function drawEmb() {
+  const c=document.getElementById('cv-emb'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const p = EMB_PRESETS[embIdx];
+  const lab = p.lab || ["man","king","woman","queen"];
+  const rot = +document.getElementById('em-r').value*Math.PI/180;
+  document.getElementById('em-r-v').textContent = (rot*180/Math.PI).toFixed(0)+"°";
+  const s = Math.min(w,h)/4.5;
+  const cx=w/2, cy=h/2;
+  function R(v){ return [v[0]*Math.cos(rot)-v[1]*Math.sin(rot), v[0]*Math.sin(rot)+v[1]*Math.cos(rot)]; }
+  const a=R(p.man), b=R(p.king), cc=R(p.woman), d=R(p.queen);
+  // axes
+  ctx.strokeStyle="#44445a"; ctx.beginPath(); ctx.moveTo(0,cy); ctx.lineTo(w,cy); ctx.moveTo(cx,0); ctx.lineTo(cx,h); ctx.stroke();
+  // parallelogram
+  if (document.getElementById('em-an').checked) {
+    ctx.strokeStyle="rgba(100,255,218,0.5)"; ctx.setLineDash([5,4]);
+    ctx.beginPath(); ctx.moveTo(cx+a[0]*s,cy-a[1]*s); ctx.lineTo(cx+b[0]*s,cy-b[1]*s);
+    ctx.lineTo(cx+d[0]*s,cy-d[1]*s); ctx.lineTo(cx+cc[0]*s,cy-cc[1]*s); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (document.getElementById('em-vec').checked) {
+    // vectors
+    const COL=["#64ffda","#d4a053","#ff6b9d","#a78bfa"];
+    [a,b,cc,d].forEach((v,i) => {
+      ctx.strokeStyle=COL[i]; ctx.fillStyle=COL[i]; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+v[0]*s, cy-v[1]*s); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx+v[0]*s, cy-v[1]*s, 5, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle="#fff"; ctx.font="14px 'Playfair Display'"; ctx.fillText(lab[i], cx+v[0]*s+8, cy-v[1]*s+4);
+    });
+  }
+  // analogy point: a-b+c
+  const pred=[b[0]-a[0]+cc[0], b[1]-a[1]+cc[1]];
+  ctx.strokeStyle="rgba(255,107,157,0.8)"; ctx.setLineDash([3,3]); ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(cx+cc[0]*s,cy-cc[1]*s); ctx.lineTo(cx+pred[0]*s, cy-pred[1]*s); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle="#ff6b9d"; ctx.beginPath(); ctx.arc(cx+pred[0]*s, cy-pred[1]*s, 8, 0, Math.PI*2); ctx.stroke();
+  ctx.fillStyle="#ff6b9d"; ctx.font="13px 'JetBrains Mono'"; ctx.fillText(`→ ${lab[3]}?`, cx+pred[0]*s+10, cy-pred[1]*s+4);
+  const dot = pred[0]*d[0]+pred[1]*d[1];
+  const np = Math.hypot(pred[0],pred[1]), nd = Math.hypot(d[0],d[1]);
+  document.getElementById('em-pred').textContent = `(${pred[0].toFixed(2)}, ${pred[1].toFixed(2)}) vs ${lab[3]} (${d[0].toFixed(2)}, ${d[1].toFixed(2)})`;
+  document.getElementById('em-sim').textContent = (dot/(np*nd||1)).toFixed(3);
+}
+
+/* ==== KERNEL ==== */
+const KERN_DATA = [
+  { n:"xor",    make:() => { const d=[]; for (let i=0;i<40;i++){ const x=Math.random()*2-1, y=Math.random()*2-1; d.push([x,y, (x*y>0)?1:-1]); } return d; } },
+  { n:"rings",  make:() => { const d=[]; for (let i=0;i<60;i++){ const r=Math.random()*0.4+0.2, t=Math.random()*2*Math.PI; d.push([r*Math.cos(t), r*Math.sin(t), 1]); const r2=Math.random()*0.4+1; d.push([r2*Math.cos(t), r2*Math.sin(t), -1]); } return d; } },
+  { n:"moon",   make:() => { const d=[]; for (let i=0;i<40;i++){ const t=Math.random()*Math.PI; d.push([Math.cos(t)*0.9+0.1*(Math.random()-0.5), Math.sin(t)*0.9+0.1*(Math.random()-0.5), 1]); d.push([Math.cos(t)*0.9+1-0.1*(Math.random()-0.5), 0.2-Math.sin(t)*0.9+0.1*(Math.random()-0.5), -1]); } return d; } },
+  { n:"spiral", make:() => { const d=[]; for (let i=0;i<40;i++){ const t=i/40*3*Math.PI, r=t*0.15; d.push([r*Math.cos(t), r*Math.sin(t), 1]); d.push([r*Math.cos(t+Math.PI), r*Math.sin(t+Math.PI), -1]); } return d; } }
+];
+let kernIdx=0, kernData=KERN_DATA[0].make();
+function renderKernPresets(){ document.getElementById('kern-presets').innerHTML=KERN_DATA.map((s,i)=>`<button class="preset-btn ${i===0?'active':''}" onclick="pickKern(${i},event)">${s.n}</button>`).join(''); }
+function pickKern(i,ev){ kernIdx=i; kernData=KERN_DATA[i].make(); document.querySelectorAll('#kern-presets .preset-btn').forEach(b=>b.classList.remove('active')); ev.currentTarget.classList.add('active'); drawKern(); }
+function drawKern() {
+  const c=document.getElementById('cv-kern'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height, s=Math.min(w,h)*0.35;
+  const cx=w/2, cy=h/2;
+  ctx.clearRect(0,0,w,h);
+  const sig=+document.getElementById('k-s').value/100;
+  document.getElementById('k-s-v').textContent=sig.toFixed(2);
+  // draw scoring grid (parzen-window style: f(p) = Σ y_i exp(-||p-xi||²/2σ²) / n)
+  for (let y0=0;y0<h;y0+=6) for (let x0=0;x0<w;x0+=6) {
+    const px=(x0-cx)/s, py=-(y0-cy)/s;
+    let f=0;
+    kernData.forEach(d => { const dx=d[0]-px, dy=d[1]-py; f += d[2]*Math.exp(-(dx*dx+dy*dy)/(2*sig*sig)); });
+    f /= kernData.length;
+    ctx.fillStyle = f>0 ? `rgba(100,255,218,${Math.min(0.55,Math.abs(f)*2)})` : `rgba(255,107,157,${Math.min(0.55,Math.abs(f)*2)})`;
+    ctx.fillRect(x0,y0,6,6);
+  }
+  // data
+  kernData.forEach(d => { ctx.fillStyle = d[2]>0 ? "#64ffda" : "#ff6b9d"; ctx.strokeStyle="#0a0a0f"; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.arc(cx+d[0]*s, cy-d[1]*s, 5, 0, Math.PI*2); ctx.fill(); ctx.stroke(); });
+}
+
+/* ==== DIM ==== */
+const DIM_DATA = [
+  { n:"gaussian blob", make:() => Array.from({length:80}, () => { const v=new Array(5).fill(0).map(()=>Math.random()*2-1); return v; }) },
+  { n:"correlated",    make:() => Array.from({length:80}, () => { const t=Math.random()*2-1; return [t+Math.random()*0.2,t*0.8+Math.random()*0.2, t*0.5+Math.random()*0.2, Math.random()*0.3, Math.random()*0.3]; }) },
+  { n:"swiss roll",    make:() => Array.from({length:80}, () => { const t=Math.random()*4+1, u=Math.random()*3; return [t*Math.cos(t)+Math.random()*0.2, u, t*Math.sin(t)+Math.random()*0.2, Math.random()*0.3, Math.random()*0.3]; }) }
+];
+let dimIdx=0, dimData=DIM_DATA[0].make();
+function renderDimPresets(){ document.getElementById('dim-presets').innerHTML=DIM_DATA.map((s,i)=>`<button class="preset-btn ${i===0?'active':''}" onclick="pickDim(${i},event)">${s.n}</button>`).join(''); }
+function pickDim(i,ev){ dimIdx=i; dimData=DIM_DATA[i].make(); document.querySelectorAll('#dim-presets .preset-btn').forEach(b=>b.classList.remove('active')); ev.currentTarget.classList.add('active'); drawDim(); }
+function drawDim() {
+  const c=document.getElementById('cv-dim'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  // compute covariance
+  const D = dimData[0].length;
+  const mean=new Array(D).fill(0);
+  dimData.forEach(v => v.forEach((x,i)=>mean[i]+=x/dimData.length));
+  const X = dimData.map(v => v.map((x,i)=>x-mean[i]));
+  const C = Array.from({length:D},()=>new Array(D).fill(0));
+  for (let i=0;i<D;i++) for (let j=0;j<D;j++){ let s=0; for (let k=0;k<X.length;k++) s+=X[k][i]*X[k][j]; C[i][j]=s/X.length; }
+  // jacobi
+  const V = Array.from({length:D},(_,i)=>Array.from({length:D},(_,j)=>i===j?1:0));
+  const A = C.map(r=>r.slice());
+  for (let it=0;it<80;it++){
+    let p=0,q=1,mx=0;
+    for (let i=0;i<D;i++) for (let j=i+1;j<D;j++) if (Math.abs(A[i][j])>mx){mx=Math.abs(A[i][j]); p=i; q=j;}
+    if (mx<1e-10) break;
+    const theta=(A[q][q]-A[p][p])/(2*A[p][q]);
+    const t = theta>=0 ? 1/(theta+Math.sqrt(1+theta*theta)) : 1/(theta-Math.sqrt(1+theta*theta));
+    const cs=1/Math.sqrt(1+t*t), sn=t*cs;
+    const app=A[p][p], aqq=A[q][q], apq=A[p][q];
+    A[p][p]=cs*cs*app - 2*sn*cs*apq + sn*sn*aqq;
+    A[q][q]=sn*sn*app + 2*sn*cs*apq + cs*cs*aqq;
+    A[p][q]=A[q][p]=0;
+    for (let i=0;i<D;i++) if (i!==p && i!==q){ const aip=A[i][p], aiq=A[i][q]; A[i][p]=A[p][i]=cs*aip-sn*aiq; A[i][q]=A[q][i]=sn*aip+cs*aiq; }
+    for (let i=0;i<D;i++){ const vip=V[i][p], viq=V[i][q]; V[i][p]=cs*vip-sn*viq; V[i][q]=sn*vip+cs*viq; }
+  }
+  const eig = A.map((r,i)=>r[i]);
+  const idx = eig.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);
+  const pc1 = V.map(r=>r[idx[0][1]]), pc2 = V.map(r=>r[idx[1][1]]);
+  const project = (x) => [x.reduce((s,v,i)=>s+v*pc1[i],0), x.reduce((s,v,i)=>s+v*pc2[i],0)];
+  const proj = X.map(project);
+  const xs=proj.map(p=>p[0]), ys=proj.map(p=>p[1]);
+  const mxv=Math.max(...xs.map(Math.abs), ...ys.map(Math.abs))||1;
+  const padL=40, padR=30, padT=30, padB=30;
+  const gw=w-padL-padR, gh=h-padT-padB;
+  ctx.strokeStyle="#44445a"; ctx.strokeRect(padL, padT, gw, gh);
+  ctx.strokeStyle="#44445a"; ctx.beginPath();
+  ctx.moveTo(padL+gw/2, padT); ctx.lineTo(padL+gw/2, padT+gh);
+  ctx.moveTo(padL, padT+gh/2); ctx.lineTo(padL+gw, padT+gh/2);
+  ctx.stroke();
+  proj.forEach(p => {
+    const px=padL+gw/2 + p[0]/mxv*gw*0.45, py=padT+gh/2 - p[1]/mxv*gh*0.45;
+    ctx.fillStyle="#64ffda"; ctx.beginPath(); ctx.arc(px,py,3.5,0,Math.PI*2); ctx.fill();
+  });
+  ctx.fillStyle="#fff"; ctx.font="13px 'JetBrains Mono'";
+  ctx.fillText("PC1 →", padL+gw-60, padT+gh/2-8);
+  ctx.fillText("PC2 ↑", padL+gw/2+6, padT+16);
+  const total=eig.reduce((s,v)=>s+Math.max(v,0),0)||1;
+  document.getElementById('dim-pcs').innerHTML = idx.map((p,i)=>`PC${i+1}: ${(Math.max(p[0],0)/total*100).toFixed(1)}%`).join('<br>');
+}
+
+/* ==== ATTENTION ==== */
+let attnQ=null;
+function drawAttn(fresh) {
+  const c=document.getElementById('cv-attn'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const N=+document.getElementById('a-n').value;
+  const T=+document.getElementById('a-t').value/100;
+  document.getElementById('a-n-v').textContent=N;
+  document.getElementById('a-t-v').textContent=T.toFixed(2);
+  if (fresh || !attnQ || attnQ.length !== N) {
+    attnQ = Array.from({length:N}, () => [Math.random()*2-1, Math.random()*2-1]);
+  }
+  const Q = attnQ, K = attnQ;
+  // cosine similarity matrix
+  const S = Array.from({length:N},(_,i)=>Array.from({length:N},(_,j)=>{
+    const ni=Math.hypot(Q[i][0],Q[i][1])||1, nj=Math.hypot(K[j][0],K[j][1])||1;
+    return (Q[i][0]*K[j][0]+Q[i][1]*K[j][1])/(ni*nj);
+  }));
+  // softmax rows
+  const A = S.map(row => { const mx=Math.max(...row); const e=row.map(v=>Math.exp((v-mx)/T)); const sum=e.reduce((a,b)=>a+b,0); return e.map(x=>x/sum); });
+  const padL=30, padT=40;
+  const pw=(w-60)/3;
+  const ph=h-60;
+  // scatter
+  ctx.strokeStyle="#44445a"; ctx.strokeRect(padL, padT, pw, ph);
+  ctx.fillStyle="#e0e0e8"; ctx.font="13px 'JetBrains Mono'"; ctx.fillText("tokens (Q = K)", padL+5, padT-6);
+  const cx=padL+pw/2, cy=padT+ph/2;
+  const s=Math.min(pw,ph)*0.4;
+  Q.forEach((v,i) => {
+    const px=cx+v[0]*s, py=cy-v[1]*s;
+    ctx.fillStyle=`hsl(${i*360/N}, 70%, 65%)`;
+    ctx.beginPath(); ctx.arc(px,py,6,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#fff"; ctx.fillText("t"+i, px+8, py+4);
+  });
+  // similarity
+  function heat(M, x0, y0, w0, h0, title, signed) {
+    const cw = w0/N, ch = h0/N;
+    const mx = Math.max(...M.flat().map(Math.abs))||1;
+    for (let i=0;i<N;i++) for (let j=0;j<N;j++){
+      const v = M[i][j]/mx;
+      ctx.fillStyle = signed ? (v>=0?`rgba(100,255,218,${Math.abs(v)})`:`rgba(255,107,157,${Math.abs(v)})`)
+                              : `rgba(100,255,218,${v})`;
+      ctx.fillRect(x0+j*cw, y0+i*ch, cw+0.5, ch+0.5);
+    }
+    ctx.fillStyle="#e0e0e8"; ctx.font="13px 'JetBrains Mono'"; ctx.fillText(title, x0+5, y0-6);
+  }
+  heat(S, padL+pw+15, padT, pw, ph, "QKᵀ (cosine)", true);
+  heat(A, padL+2*pw+30, padT, pw, ph, "softmax weights", false);
+}
+
+/* ==== CONTRASTIVE ==== */
+let contData=null, contStep=0, contAnimRAF=null;
+function contSeed() {
+  const N=12;
+  contData = { pos: Array.from({length:N},()=>[Math.random()*2-1, Math.random()*2-1]).map(v => { const n=Math.hypot(...v)||1; return [v[0]/n, v[1]/n]; }),
+               labels: Array.from({length:N},(_,i)=>i%3) };
+  contStep = 0;
+  document.getElementById('c-step').value = 0;
+  drawCont();
+}
+function contAnim() {
+  if (contAnimRAF) { cancelAnimationFrame(contAnimRAF); contAnimRAF=null; return; }
+  function step() {
+    const sl=document.getElementById('c-step');
+    let v = +sl.value + 2;
+    if (v > 200) v = 0;
+    sl.value = v;
+    drawCont();
+    contAnimRAF = requestAnimationFrame(step);
+  }
+  contAnimRAF = requestAnimationFrame(step);
+}
+function drawCont() {
+  const c=document.getElementById('cv-cont'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  if (!contData) contSeed();
+  const step=+document.getElementById('c-step').value;
+  document.getElementById('c-step-v').textContent=step;
+  const N=contData.pos.length;
+  // simple contrastive gradient: pull same-label toward mean, push different-label away, stay on sphere
+  const pts = contData.pos.map(v => [v[0], v[1]]);
+  for (let it=0; it<step; it++) {
+    const classMeans = {};
+    contData.labels.forEach((l,i) => { classMeans[l] = classMeans[l] || [0,0,0]; classMeans[l][0]+=pts[i][0]; classMeans[l][1]+=pts[i][1]; classMeans[l][2]++; });
+    Object.keys(classMeans).forEach(k => { classMeans[k][0]/=classMeans[k][2]; classMeans[k][1]/=classMeans[k][2]; });
+    for (let i=0;i<N;i++) {
+      const target = classMeans[contData.labels[i]];
+      let dx = target[0] - pts[i][0], dy = target[1] - pts[i][1];
+      // push from other classes (closest point in other class)
+      for (let j=0;j<N;j++) if (contData.labels[j] !== contData.labels[i]) {
+        const rx=pts[i][0]-pts[j][0], ry=pts[i][1]-pts[j][1]; const d2=rx*rx+ry*ry+0.01;
+        dx += rx/d2*0.02; dy += ry/d2*0.02;
+      }
+      pts[i][0] += dx*0.04; pts[i][1] += dy*0.04;
+      const n = Math.hypot(pts[i][0],pts[i][1])||1;
+      pts[i][0]/=n; pts[i][1]/=n;
+    }
+  }
+  // draw circle
+  const cx=w/2, cy=h/2, R=Math.max(20, Math.min(w,h)/2 - 40);
+  ctx.strokeStyle="rgba(100,255,218,0.45)"; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2); ctx.stroke();
+  const COL=["#64ffda","#d4a053","#ff6b9d"];
+  pts.forEach((v,i) => {
+    ctx.fillStyle = COL[contData.labels[i]];
+    ctx.beginPath(); ctx.arc(cx+v[0]*R, cy-v[1]*R, 9, 0, Math.PI*2); ctx.fill();
+  });
+  // alignment and uniformity
+  let al=0, alN=0;
+  for (let i=0;i<N;i++) for (let j=i+1;j<N;j++) if (contData.labels[i]===contData.labels[j]) { al+=pts[i][0]*pts[j][0]+pts[i][1]*pts[j][1]; alN++; }
+  let un=0;
+  for (let i=0;i<N;i++) for (let j=0;j<N;j++) if (i!==j) { const dx=pts[i][0]-pts[j][0], dy=pts[i][1]-pts[j][1]; un += Math.exp(-2*(dx*dx+dy*dy)); }
+  document.getElementById('c-al').textContent = (al/alN||0).toFixed(3);
+  document.getElementById('c-un').textContent = Math.log(un/(N*(N-1))).toFixed(3);
+}
+
+/* ==== LATENT ==== */
+function drawLat() {
+  const c=document.getElementById('cv-lat'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const t=+document.getElementById('l-t').value/100;
+  document.getElementById('l-t-v').textContent=t.toFixed(2);
+  const doLin=document.getElementById('l-lin').checked;
+  const doSl=document.getElementById('l-sl').checked;
+  // two "shapes": circles built from parameter vectors
+  // shape: outline = function of angle
+  function shape(z, N, scale) {
+    const pts=[];
+    for (let i=0;i<N;i++){ const a=i/N*2*Math.PI; let r=1; for (let k=0;k<z.length;k++) r += z[k]*Math.cos((k+1)*a); pts.push([r*Math.cos(a)*scale, r*Math.sin(a)*scale]); }
+    return pts;
+  }
+  const zA=[0.3,-0.1,0.15,-0.05];
+  const zB=[-0.2,0.4,-0.1,0.2];
+  // lerp
+  const zLin = zA.map((v,i) => (1-t)*v + t*zB[i]);
+  // slerp: normalise each vector first
+  const nA=Math.hypot(...zA), nB=Math.hypot(...zB);
+  const A2=zA.map(v=>v/nA), B2=zB.map(v=>v/nB);
+  const dot = A2.reduce((s,v,i)=>s+v*B2[i],0);
+  const ang = Math.acos(Math.max(-1,Math.min(1,dot)));
+  const sAng = Math.sin(ang) || 1;
+  const zSl = zA.map((_,i) => {
+    const wa = Math.sin((1-t)*ang)/sAng, wb = Math.sin(t*ang)/sAng;
+    return wa*zA[i] + wb*zB[i];
+  });
+  const cx=w/2, cy=h/2;
+  // shapes A and B at sides
+  function drawShape(pts, ox, color) {
+    ctx.strokeStyle=color; ctx.lineWidth=2.2;
+    ctx.beginPath();
+    pts.forEach((p,i) => { const px=ox+p[0], py=cy-p[1]; if (i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py); });
+    ctx.closePath(); ctx.stroke();
+  }
+  drawShape(shape(zA, 120, 50), w*0.18, "#64ffda");
+  drawShape(shape(zB, 120, 50), w*0.82, "#ff6b9d");
+  if (doLin) drawShape(shape(zLin, 120, 60), cx, "#d4a053");
+  if (doSl) {
+    ctx.save(); ctx.translate(cx, 0); ctx.translate(40,0);
+    drawShape(shape(zSl, 120, 60), 0, "#a78bfa");
+    ctx.restore();
+  }
+  ctx.fillStyle="#e0e0e8"; ctx.font="14px 'Playfair Display'"; ctx.textAlign="center";
+  ctx.fillText("A  (z_A)", w*0.18, cy+90);
+  ctx.fillText("B  (z_B)", w*0.82, cy+90);
+  if (doLin) ctx.fillText("lerp((1−t)A + tB)", cx, cy+90);
+  if (doSl)  ctx.fillText("slerp", cx+60, cy+110);
+  ctx.textAlign="left";
+}
+
+/* init */
+renderFeatPresets(); renderEmbPresets(); renderKernPresets(); renderDimPresets();
+setTimeout(() => { drawFeat(); drawEmb(); drawKern(); drawDim(); drawAttn(true); contSeed(); drawLat(); }, 50);
+window.addEventListener('resize', () => { const a=document.querySelector('.tab-content.active').id.replace('tab-',''); drawAll(a); });
+</script>
+</body>
+</html>
